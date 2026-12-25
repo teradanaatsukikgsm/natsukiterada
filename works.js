@@ -2,50 +2,13 @@
   'use strict';
   const grid = document.querySelector('.works-grid');
   const workItems = [...grid.querySelectorAll('.work-item')];
+  // Reveal in row order when the grid fills gaps above a pair.
+  workItems.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
   workItems.forEach((item, index) => {
     item.style.setProperty('--reveal-delay', `${index * 100}ms`);
     item.classList.add('is-revealing');
   });
-  let layoutKey = '';
-  function balanceWorkRows() {
-    const style = getComputedStyle(grid);
-    const columns = Number(style.getPropertyValue('--works-columns'));
-    const gap = parseFloat(style.columnGap);
-    const width = grid.getBoundingClientRect().width;
-    const nextKey = `${width}:${columns}:${gap}`;
-    if (nextKey === layoutKey) return;
-    layoutKey = nextKey;
-    const portraitWidth = (width - (columns - 1) * gap) / columns;
-    const rows = [];
-    let row = { items: [], width: 0, landscape: false };
-    workItems.forEach(item => {
-      const landscape = item.classList.contains('work-item--landscape');
-      const itemWidth = portraitWidth * (landscape ? 1.5 : 1);
-      if (row.items.length && row.width + gap + itemWidth > width + .1) {
-        rows.push(row);
-        row = { items: [], width: 0, landscape: false };
-      }
-      row.width += (row.items.length ? gap : 0) + itemWidth;
-      row.items.push(item);
-      row.landscape ||= landscape;
-    });
-    if (row.items.length) rows.push(row);
-    // Justify complete landscape rows; keep ordinary and partial rows on the fixed columns.
-    rows.forEach(current => {
-      const extraGap = columns === 5 && current.landscape && current.items.length === 4
-        ? Math.max(0, Math.floor((width - current.width) / 3 * 64) / 64)
-        : 0;
-      current.items.forEach((item, index) => {
-        item.style.setProperty('--row-extra-gap', `${index < current.items.length - 1 ? extraGap : 0}px`);
-      });
-    });
-  }
-  balanceWorkRows();
-  if (typeof ResizeObserver === 'function') {
-    new ResizeObserver(balanceWorkRows).observe(grid);
-  } else {
-    window.addEventListener('resize', balanceWorkRows);
-  }
+
   const projects = new Map(JSON.parse(document.querySelector('#works-data').textContent).map(project => [project.id, project]));
   const menu = document.querySelector('#site-menu');
   const menuButton = document.querySelector('.menu-button');
